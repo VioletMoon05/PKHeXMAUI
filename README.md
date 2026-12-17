@@ -1,25 +1,28 @@
-# NO MATTER WHAT YOUTUBE TELLS YOU, THIS APP IS NOT COMPATIBLE WITH ROMHACKS
+# PKHeX MAUI for Windows
 
-# Not Compatible with all manufacturers, especially but not limited too Chinese and other Asian specific brands.
+I adapted [Santacrab’s mobile version of PKHeX MAUI](https://github.com/santacrab2/PKHeXMAUI) to run on Windows PCs. My changes focus on the desktop interface and packaging the app as a single Windows executable.
 
-# Support Server
-***AS THIS IS A SIDE PROJECT NO SUPPORT WILL BE PROVIDED ON THE PKHEX DEVELOPMENT PROJECTS SERVER***</br>
-Please join the server below for any support needed for the app. Eventually a wiki will be added to answer common questions. <br>
-[<img src="https://discord.com/api/guilds/872587205787394119/widget.png?style=banner2">](https://discord.com/invite/vxT5sSHvvn) <br>
-**Website with Links to downloads for this and other projects by Santacrab**
-[The Sea Tavern's website](https://piplup.net)
+## A personal thank-you
 
-# PKHeX MAUI(Mobile)
+Santacrab, thank you for building PKHeX MAUI and sharing your source code. Your mobile app gave me a working interface to learn from and adapt for the PC. This Windows version would not have been possible without your work.
 
-This project is simply applying the public PKHeX code library to a cross platform interface. Currently this is only compiled for Android, however it is possible for a user to compile it for MACOS or IOS as well. 
+With gratitude,<br>
+**VioletMoon05**
 
-Huge Thanks to all those who have contributed to PKHeX in anyway, especially but not limited to:</br>
-Kurt(Kaphotics) - [original PKHeX which this project is based on](https://github.com/kwsch/PKHeX)</br>
-Anubis(Lusamine)</br>
-Architdate</br>
+## Credits
 
+Thank you to Kurt (Kaphotics) for [PKHeX](https://github.com/kwsch/PKHeX), the project behind both versions, and to Anubis (Lusamine), Architdate, and everyone who has contributed to PKHeX.
 
+## Compatibility and support
 
-# Self Compiling
-Can be compiled for a variety of platforms including Android, IOS, MacOS, and Windows. Please consult the documents for each platform and the requirements for them. IOS and MacOS as it stands will need updates to the combobox class (This will be removed when that changes).
+This app does not support ROM hacks. Mobile compatibility varies by device and manufacturer.
 
+For questions about this Windows adaptation, please [open an issue here](https://github.com/VioletMoon05/PKHeXMAUI/issues). The PKHeX development server does not provide support for this project.
+
+For Santacrab’s original mobile app and other projects, visit [The Sea Tavern](https://piplup.net) or [Santacrab’s Discord server](https://discord.com/invite/vxT5sSHvvn).
+
+## Building from source
+
+See the [Windows build workflow](.github/workflows/windows-exe.yml) for the steps to build the Windows x64 executable.
+
+The original project also targets Android, iOS, and macOS. Building for iOS or macOS may require changes to the ComboBox class.
