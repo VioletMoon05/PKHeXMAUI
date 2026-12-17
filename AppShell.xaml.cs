@@ -18,8 +18,8 @@ public partial class AppShell : Shell
 #if WINDOWS
         SetupWindowsFlyout();
         // Windows hides the top tabs when TabBarIsVisible is false, so draw them in the title bar
-        Navigated += (s, e) => Dispatcher.Dispatch(UpdateWindowsTabs);
-        Loaded += (s, e) => Dispatcher.Dispatch(UpdateWindowsTabs);
+        Navigated += (s, e) => Dispatcher.Dispatch(RefreshWindowsTabs);
+        Loaded += (s, e) => Dispatcher.Dispatch(RefreshWindowsTabs);
 #else
         TheShell.ItemTemplate = new FlyoutCollectionSelector();
         TheShell.MenuItemTemplate = new FlyoutCollectionSelector();
@@ -32,6 +32,7 @@ public partial class AppShell : Shell
     private void SetupWindowsFlyout()
     {
         TheShell.FlyoutContent = new ScrollView { Content = windowsMenu };
+        SetTitleView(this, windowsTabs);
         ((IShellController)this).FlyoutItemsChanged += (s, e) => Dispatcher.Dispatch(BuildWindowsFlyout);
         BuildWindowsFlyout();
     }
@@ -69,26 +70,49 @@ public partial class AppShell : Shell
         }
     }
 
+    // One shared title bar for the whole Shell: tab buttons when the section has several pages, otherwise the page title
+    private readonly HorizontalStackLayout windowsTabs = new() { Spacing = 4, VerticalOptions = LayoutOptions.Center };
+
+    private readonly List<(ShellContent Content, Button Button)> windowsTabButtons = [];
+
+    private static void HighlightTab(Button button, bool selected)
+    {
+        button.TextColor = selected ? Colors.Black : Colors.White;
+        button.BackgroundColor = selected ? Colors.White : Colors.Transparent;
+    }
+
+    // Shell can report the new tab a moment late, so refresh once now and once again shortly after
+    private async void RefreshWindowsTabs()
+    {
+        UpdateWindowsTabs();
+        await Task.Delay(200);
+        UpdateWindowsTabs();
+    }
+
     private void UpdateWindowsTabs()
     {
-        if (CurrentItem?.CurrentItem is not ShellSection section || CurrentPage is not Page page) return;
+        windowsTabs.Clear();
+        windowsTabButtons.Clear();
+        if (CurrentItem?.CurrentItem is not ShellSection section) return;
         var contents = ((IShellSectionController)section).GetItems();
-        if (contents.Count < 2 || ((IShellContentController)section.CurrentItem).Page != page) return;
-
-        var bar = new HorizontalStackLayout { Spacing = 4 };
+        if (contents.Count < 2)
+        {
+            windowsTabs.Add(new Label { Text = CurrentPage?.Title, FontSize = 20, FontAttributes = FontAttributes.Bold, TextColor = Colors.White, VerticalOptions = LayoutOptions.Center, Margin = new Thickness(10, 0) });
+            return;
+        }
         foreach (var content in contents)
         {
-            var selected = content == section.CurrentItem;
-            var tab = new Button
+            var tab = new Button { Text = content.Title };
+            HighlightTab(tab, content == section.CurrentItem);
+            tab.Clicked += (s, e) =>
             {
-                Text = content.Title,
-                TextColor = selected ? Colors.Black : Colors.White,
-                BackgroundColor = selected ? Colors.White : Colors.Transparent
+                // Light up the clicked tab right away, then switch the page
+                foreach (var (c, b) in windowsTabButtons) HighlightTab(b, c == content);
+                section.CurrentItem = content;
             };
-            tab.Clicked += (s, e) => section.CurrentItem = content;
-            bar.Add(tab);
+            windowsTabButtons.Add((content, tab));
+            windowsTabs.Add(tab);
         }
-        SetTitleView(page, bar);
     }
 
     private static Button MenuButton(string text) => new()
