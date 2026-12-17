@@ -15,9 +15,93 @@ public partial class AppShell : Shell
         AppSaveFile = sav;
         InitializeComponent();
         Shelltest = TheShell;
+#if WINDOWS
+        SetupWindowsFlyout();
+        // Windows hides the top tabs when TabBarIsVisible is false, so draw them in the title bar
+        Navigated += (s, e) => Dispatcher.Dispatch(UpdateWindowsTabs);
+        Loaded += (s, e) => Dispatcher.Dispatch(UpdateWindowsTabs);
+#else
         TheShell.ItemTemplate = new FlyoutCollectionSelector();
         TheShell.MenuItemTemplate = new FlyoutCollectionSelector();
+#endif
     }
+#if WINDOWS
+    private readonly VerticalStackLayout windowsMenu = new() { Spacing = 4, Padding = 6 };
+
+    // The Shell item templates render blank on Windows, so draw the menu from the same flyout items
+    private void SetupWindowsFlyout()
+    {
+        TheShell.FlyoutContent = new ScrollView { Content = windowsMenu };
+        ((IShellController)this).FlyoutItemsChanged += (s, e) => Dispatcher.Dispatch(BuildWindowsFlyout);
+        BuildWindowsFlyout();
+    }
+
+    private void BuildWindowsFlyout()
+    {
+        IShellController shell = this;
+        windowsMenu.Clear();
+        foreach (var element in shell.GenerateFlyoutGrouping().SelectMany(group => group))
+        {
+            if (element is not BaseShellItem item) continue;
+            var title = item.Title ?? "";
+
+            var row = new Grid { ColumnSpacing = 6 };
+            row.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(28)));
+            row.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            row.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(48)));
+            row.Add(new Image { Source = item.Icon, HeightRequest = 24, WidthRequest = 24 }, 0);
+
+            var button = MenuButton(title);
+            button.Clicked += (s, e) =>
+            {
+                if (title is "File" or "Data") ToggleMenu(title);
+                else shell.OnFlyoutItemSelected(element);
+            };
+            row.Add(button, 1);
+
+            if (title is "File" or "Data" or "pk editor" or "Box/Party")
+            {
+                var arrow = MenuButton("\u25BC");
+                arrow.Clicked += (s, e) => ToggleMenu(title);
+                row.Add(arrow, 2);
+            }
+            windowsMenu.Add(row);
+        }
+    }
+
+    private void UpdateWindowsTabs()
+    {
+        if (CurrentItem?.CurrentItem is not ShellSection section || CurrentPage is not Page page) return;
+        var contents = ((IShellSectionController)section).GetItems();
+        if (contents.Count < 2 || ((IShellContentController)section.CurrentItem).Page != page) return;
+
+        var bar = new HorizontalStackLayout { Spacing = 4 };
+        foreach (var content in contents)
+        {
+            var selected = content == section.CurrentItem;
+            var tab = new Button
+            {
+                Text = content.Title,
+                TextColor = selected ? Colors.Black : Colors.White,
+                BackgroundColor = selected ? Colors.White : Colors.Transparent
+            };
+            tab.Clicked += (s, e) => section.CurrentItem = content;
+            bar.Add(tab);
+        }
+        SetTitleView(page, bar);
+    }
+
+    private static Button MenuButton(string text) => new()
+    {
+        Text = text,
+        TextColor = Colors.White,
+        BackgroundColor = Colors.Black,
+        BorderColor = Colors.White,
+        BorderWidth = 1
+    };
+
+    private void ToggleMenu(string title) => DropdownExpansion(new ImageButton { CommandParameter = title }, EventArgs.Empty);
+#endif
 	public static SaveFile? AppSaveFile { get; set; }
     public BoxManipulator manip = new BoxManipulatorMAUI();
     public static bool boxexpanded = false;

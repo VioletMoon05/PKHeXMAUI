@@ -125,6 +125,8 @@ public partial class comboBox : Microsoft.Maui.Controls.ContentView
         if (picker.ItemsSource is null) return;
 #if ANDROID
         if (popupWindow?.IsShowing == false) ShowDropdown();
+#elif WINDOWS
+        if (entry.IsFocused && flyout?.IsOpen != true) ShowDropdown();
 #endif
         if (entry.Text.Length == 8)
         {
@@ -161,6 +163,8 @@ public partial class comboBox : Microsoft.Maui.Controls.ContentView
         SelectedIndexChanged?.Invoke(this, e!);
 #if ANDROID
         popupWindow?.Dismiss();
+#elif WINDOWS
+        flyout?.Hide();
 #endif
     }
     public void ForceSelection(object? sender, EventArgs? e) => picker.SelectedItem = SelectedItem;
@@ -182,6 +186,8 @@ public partial class comboBox : Microsoft.Maui.Controls.ContentView
     {
         #if ANDROID
         popupWindow.Dismiss();
+      #elif WINDOWS
+        flyout?.Hide();
       #endif
     }
     /// <summary>
@@ -214,9 +220,11 @@ public partial class comboBox : Microsoft.Maui.Controls.ContentView
     }
 #if ANDROID
     private PopupWindow popupWindow = new();
+#elif WINDOWS
+    private Microsoft.UI.Xaml.Controls.Flyout? flyout;
 #endif
     /// <summary>
-    /// Shows the dropdown Listview. Currently for Android Only. To-Do: All Other Platforms.
+    /// Shows the dropdown Listview. Supports Android and Windows. To-Do: All Other Platforms.
     /// </summary>
     private void ShowDropdown()
     {
@@ -232,6 +240,22 @@ public partial class comboBox : Microsoft.Maui.Controls.ContentView
 
         var parentView = this.entry.ToPlatform(this.Handler.MauiContext);
         popupWindow.ShowAsDropDown(parentView);
+#elif WINDOWS
+        if (Handler?.MauiContext is null || entry.Handler?.PlatformView is not Microsoft.UI.Xaml.FrameworkElement anchor || anchor.XamlRoot is null) return;
+        if (flyout is null)
+        {
+            var list = picker.ToPlatform(Handler.MauiContext);
+            list.Height = 300;
+            flyout = new() { Content = list };
+        }
+        if (flyout.Content is Microsoft.UI.Xaml.FrameworkElement content)
+            content.Width = Math.Max(Width, 200);
+        flyout.ShowAt(anchor, new Microsoft.UI.Xaml.Controls.Primitives.FlyoutShowOptions
+        {
+            // Transient: the list must not steal focus while the user is typing
+            ShowMode = Microsoft.UI.Xaml.Controls.Primitives.FlyoutShowMode.Transient,
+            Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedLeft
+        });
 #endif
     }
 }

@@ -11,6 +11,11 @@ public partial class BoxTab : ContentPage
 	public BoxTab()
 	{
 		InitializeComponent();
+#if WINDOWS
+        // On a wide window the wallpaper would otherwise grow very tall and push the controls off screen
+        boxbg.HeightRequest = 440;
+        boxview.HeightRequest = 440;
+#endif
         var viewdrop = new DropGestureRecognizer() { AllowDrop = true };
         viewdrop.Drop += applypkfromboxDrop;
         viewer.GestureRecognizers.Add(viewdrop);
